@@ -7,17 +7,37 @@ struct ContentView: View {
 
     private var positionHint: String {
         guard let position = model.current?.macPosition else { return "Connect a display to save a layout." }
-        if position == .top { return "Mac above the display. Only Left, Below and Right can be saved." }
-        return position.macPositionLabel
+        return model.positionLabel(position)
+    }
+
+    private func displayPicker(_ selected: UInt32?, _ choose: @escaping (UInt32) -> Void) -> some View {
+        Picker("", selection: Binding(get: { selected ?? 0 }, set: choose)) {
+            ForEach(model.displays, id: \.id) { display in
+                Text(display.isBuiltIn ? "Mac (\(display.name))" : display.name).tag(display.id)
+            }
+        }
+        .labelsHidden()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Align Displays").font(.title.bold())
-                Text(model.memory == nil ? "Connect one external display in extended mode." :
-                     "Mac  ·  " + (model.targetDisplay?.name ?? "External Display"))
+                Text(model.memory == nil ? "Connect an external display in extended mode." :
+                     model.referenceName + "  ·  " + (model.targetDisplay?.name ?? "External Display"))
                     .lineLimit(1).foregroundStyle(.secondary)
+            }
+            if model.displays.count > 2 {
+                Grid(alignment: .leading, verticalSpacing: 6) {
+                    GridRow {
+                        Text("Display").foregroundStyle(.secondary)
+                        displayPicker(model.referenceDisplay?.id, model.selectReference)
+                    }
+                    GridRow {
+                        Text("Next to").foregroundStyle(.secondary)
+                        displayPicker(model.targetDisplay?.id, model.selectTarget)
+                    }
+                }
             }
             Button(action: model.start) {
                 Label("Align", systemImage: "scope")
@@ -32,7 +52,7 @@ struct ContentView: View {
             .opacity(model.memory == nil ? 0.4 : 1)
             Divider()
             HStack {
-                Text("Mac Position").font(.headline)
+                Text("\(model.referenceName) Position").font(.headline).lineLimit(1)
                 Spacer()
                 if let current = model.current,
                    let stored = model.memory?.layouts[current.macPosition], stored != current {
@@ -75,7 +95,7 @@ struct ContentView: View {
             }.frame(height: 32)
         }
         .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 18)
-        .frame(width: 410)
+        .frame(width: 480)
         .background(Color(nsColor: .windowBackgroundColor))
         .disabled(model.edgeCalibration != nil)
     }

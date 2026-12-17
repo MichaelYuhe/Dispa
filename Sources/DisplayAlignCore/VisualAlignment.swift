@@ -52,10 +52,11 @@ public struct VisualAlignment {
         var local = reference
         local.bounds.origin = .zero
         let point = AlignmentGeometry.computeOrigin(reference: local, target: target, spec: spec)
-        if target.isMain {
-            return (CGPoint(x: -point.x, y: -point.y), .zero)
+        if reference.isMain {
+            return (reference.bounds.origin, CGPoint(x: reference.bounds.minX + point.x, y: reference.bounds.minY + point.y))
         }
-        return (reference.bounds.origin, CGPoint(x: reference.bounds.minX + point.x, y: reference.bounds.minY + point.y))
+        // The reference moves; the target (main or another external) stays put.
+        return (CGPoint(x: target.bounds.minX - point.x, y: target.bounds.minY - point.y), target.bounds.origin)
     }
 
     public var matchesLayout: Bool {

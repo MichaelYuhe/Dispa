@@ -24,7 +24,7 @@ For later launches, double-click **Dispa.app** in the **build** folder or run `o
 
 ## Align your displays
 
-1. Connect one external monitor. In **System Settings → Displays**, choose **Extended display** and turn off mirroring.
+1. Connect an external monitor. In **System Settings → Displays**, choose **Extended display** and turn off mirroring. With three or more displays, use **Display** and **Next to** at the top of the window to pick the pair to align, for example two monitors stacked on top of each other.
 2. Click **Align**. Move the pointer to the edge of the external monitor closest to your Mac.
 3. Match the guide on the external monitor to the crosshair on your Mac. Use the arrow keys or scroll to move the crosshair. Press **Space** to center it.
 4. Click to apply the layout or press **Esc** to cancel. Use **Undo** in the main window to restore the previous layout.

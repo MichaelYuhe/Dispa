@@ -30,6 +30,16 @@ public enum RelativeEdge: String, CaseIterable, Codable, Sendable, Identifiable 
         }
     }
 
+    /// Same as `macPositionLabel`, naming an arbitrary reference display.
+    public func positionLabel(of name: String) -> String {
+        switch self {
+        case .left: return "\(name) on the left"
+        case .right: return "\(name) on the right"
+        case .top: return "\(name) above the other display"
+        case .bottom: return "\(name) below the other display"
+        }
+    }
+
     public var opposite: RelativeEdge {
         switch self {
         case .left: return .right
