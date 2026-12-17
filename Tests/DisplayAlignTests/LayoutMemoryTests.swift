@@ -7,16 +7,16 @@ final class LayoutMemoryTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         var memory = LayoutMemory(pair: "A", defaults: defaults)
-        XCTAssertEqual(LayoutMemory.slots, [.left, .bottom, .right])
+        XCTAssertEqual(LayoutMemory.slots, [.left, .top, .bottom, .right])
         for edge in RelativeEdge.allCases {
             try memory.save(AlignmentSpec(edge: edge, referenceAnchor: 0.5, targetAnchor: 0.4))
         }
         let replacement = AlignmentSpec(edge: .top, referenceAnchor: 0.7, targetAnchor: 0.3)
         try memory.save(replacement)
         let loaded = LayoutMemory(pair: "A", defaults: defaults).layouts
-        XCTAssertEqual(loaded.count, 3)
+        XCTAssertEqual(loaded.count, 4)
         XCTAssertEqual(loaded[.bottom], replacement)
-        XCTAssertNil(loaded[.top])
+        XCTAssertEqual(loaded[.top]?.edge, .bottom)
         XCTAssertTrue(LayoutMemory(pair: "B", defaults: defaults).layouts.isEmpty)
         for externalMain in [true, false] {
             let a = DisplayInfo(id: 12, name: "Mac", isBuiltIn: true, isMain: !externalMain,
@@ -29,7 +29,8 @@ final class LayoutMemoryTests: XCTestCase {
                 XCTAssertTrue(EdgeCalibration.canApply(saved, reference: a, target: b))
                 let positions = VisualAlignment(reference: a, target: b, spec: saved).positions
                 XCTAssertEqual(externalMain ? positions.target : positions.reference, .zero)
-                let expected: CGPoint = edge == .bottom ? CGPoint(x: 240, y: -1440)
+                let expected: CGPoint = edge == .top ? CGPoint(x: -304, y: 932)
+                    : edge == .bottom ? CGPoint(x: 240, y: -1440)
                     : CGPoint(x: edge == .left ? 1440 : -2560, y: -110)
                 XCTAssertEqual(positions.target.x - positions.reference.x, expected.x)
                 XCTAssertEqual(positions.target.y - positions.reference.y, expected.y)

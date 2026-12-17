@@ -6,7 +6,7 @@ extension AlignmentSpec {
 }
 
 public struct LayoutMemory {
-    public static let slots: [RelativeEdge] = [.left, .bottom, .right]
+    public static let slots: [RelativeEdge] = [.left, .top, .bottom, .right]
     private let defaults: UserDefaults
     private let key: String
     public private(set) var layouts: [RelativeEdge: AlignmentSpec] = [:]

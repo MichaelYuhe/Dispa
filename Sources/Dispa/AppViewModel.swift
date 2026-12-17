@@ -12,20 +12,56 @@ final class AppViewModel: ObservableObject {
     @Published private var calibratedSpec: AlignmentSpec?
     private lazy var controller = CrossScreenOverlayController(viewModel: self)
     private var pairKey: String?
+    /// Display that is positioned (moved unless it is the main display).
+    @Published private(set) var selectedReferenceID: UInt32?
+    /// Display the reference is aligned against.
+    @Published private(set) var selectedTargetID: UInt32?
 
-    var referenceDisplay: DisplayInfo? { displays.first { $0.isBuiltIn } }
-    var targetDisplay: DisplayInfo? { displays.first { !$0.isBuiltIn } }
+    var referenceDisplay: DisplayInfo? { displays.first { $0.id == selectedReferenceID } }
+    var targetDisplay: DisplayInfo? { displays.first { $0.id == selectedTargetID } }
+    var referenceName: String {
+        guard let ref = referenceDisplay else { return "Mac" }
+        return ref.isBuiltIn ? "Mac" : ref.name
+    }
+    func positionLabel(_ edge: RelativeEdge) -> String { edge.positionLabel(of: referenceName) }
     var canUndo: Bool { !displayManager.undoStack.isEmpty }
     var current: AlignmentSpec? {
         guard memory != nil, let a = referenceDisplay, let b = targetDisplay else { return nil }
         return calibratedSpec ?? AlignmentGeometry.inferSpec(reference: a, target: b)
     }
 
+    func selectReference(_ id: UInt32) { select(reference: id, target: id == selectedTargetID ? selectedReferenceID : selectedTargetID) }
+    func selectTarget(_ id: UInt32) { select(reference: id == selectedReferenceID ? selectedTargetID : selectedReferenceID, target: id) }
+
+    private func select(reference: UInt32?, target: UInt32?) {
+        guard edgeCalibration == nil, reference != selectedReferenceID || target != selectedTargetID else { return }
+        selectedReferenceID = reference
+        selectedTargetID = target
+        pairKey = nil
+        displays = []
+        refresh()
+    }
+
+    /// Gap between two frames in desktop points (0 when touching or overlapping).
+    private static func gap(_ a: CGRect, _ b: CGRect) -> CGFloat {
+        max(0, max(a.minX - b.maxX, b.minX - a.maxX)) + max(0, max(a.minY - b.maxY, b.minY - a.maxY))
+    }
+
     func refresh() {
         let live = displayManager.fetchPhysicalDisplays()
+        let ids = Set(live.map(\.id))
+        if selectedReferenceID.map({ !ids.contains($0) }) ?? true {
+            selectedReferenceID = (live.first { $0.isBuiltIn } ?? live.first { !$0.isMain } ?? live.first)?.id
+        }
+        if let ref = live.first(where: { $0.id == selectedReferenceID }),
+           selectedTargetID.map({ !ids.contains($0) || $0 == ref.id }) ?? true {
+            selectedTargetID = live.filter { $0.id != ref.id }
+                .min { Self.gap($0.bounds, ref.bounds) < Self.gap($1.bounds, ref.bounds) }?.id
+        }
         let key: String? = {
-            guard live.count == 2, let a = live.first(where: { $0.isBuiltIn }),
-                  let b = live.first(where: { !$0.isBuiltIn }), a.isMain != b.isMain,
+            guard live.count >= 2,
+                  let a = live.first(where: { $0.id == selectedReferenceID }),
+                  let b = live.first(where: { $0.id == selectedTargetID }), a.id != b.id,
                   live.allSatisfy({ CGDisplayIsInMirrorSet($0.id) == 0 }) else { return nil }
             return [a,b].map { screen in
                 let id = screen.id
@@ -60,7 +96,7 @@ final class AppViewModel: ObservableObject {
         do {
             try memory?.save(spec)
             errorMessage = nil
-            statusMessage = "Saved · \(spec.macPosition.macPositionLabel)"
+            statusMessage = "Saved · \(positionLabel(spec.macPosition))"
         } catch { errorMessage = error.localizedDescription }
     }
 
@@ -98,8 +134,9 @@ final class AppViewModel: ObservableObject {
             return
         }
         let positions = VisualAlignment(reference: a, target: b, spec: spec).positions
-        let moving = b.isMain ? a : b
-        let origin = b.isMain ? positions.reference : positions.target
+        // Keep the main display fixed; otherwise move the reference display.
+        let moving = a.isMain ? b : a
+        let origin = a.isMain ? positions.target : positions.reference
         do {
             if moving.bounds.origin != origin {
                 displays = try displayManager.applyOrigin(origin, to: moving, allDisplays: displays)
@@ -118,7 +155,7 @@ final class AppViewModel: ObservableObject {
             }
             calibratedSpec = spec
             errorMessage = nil
-            statusMessage = "Aligned · \(spec.macPosition.macPositionLabel)"
+            statusMessage = "Aligned · \(positionLabel(spec.macPosition))"
         } catch { errorMessage = error.localizedDescription }
     }
 
