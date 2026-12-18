@@ -22,10 +22,7 @@ let package = Package(
             dependencies: [],
             linkerSettings: [
                 .linkedFramework("CoreGraphics"),
-                .linkedFramework("CoreAudio"),
-                .linkedFramework("AVFoundation"),
-                .linkedFramework("Accelerate"),
-                .linkedFramework("IOKit")
+                .linkedFramework("AppKit")
             ]
         ),
         .executableTarget(
@@ -35,7 +32,7 @@ let package = Package(
                 .linkedFramework("AppKit"),
                 .linkedFramework("SwiftUI"),
                 .linkedFramework("CoreGraphics"),
-                .linkedFramework("AVFoundation")
+                .linkedFramework("ServiceManagement")
             ]
         ),
         .testTarget(

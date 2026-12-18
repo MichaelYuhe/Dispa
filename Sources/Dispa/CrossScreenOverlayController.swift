@@ -119,22 +119,31 @@ final class CrossScreenOverlayController {
         switch event.type {
         case .keyDown:
             guard !event.modifierFlags.contains(.command) else { return false }
+            let fine = event.modifierFlags.contains(.option) || event.modifierFlags.contains(.shift)
             switch event.keyCode {
             case 53: viewModel.cancelOverlayAndRestore(); return true
-            case 123, 126: session.moveReference(steps: -1)
-            case 124, 125: session.moveReference(steps: 1)
+            case 123, 126: session.moveReference(steps: -1, fine: fine)
+            case 124, 125: session.moveReference(steps: 1, fine: fine)
             case 49: session.centerReference()
             default: return true
             }
         case .scrollWheel:
             guard event.momentumPhase.isEmpty else { return true }
-            let delta = abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY)
-                ? event.scrollingDeltaX : event.scrollingDeltaY
-            scrollRemainder -= delta / (event.hasPreciseScrollingDeltas ? 30 : 1)
+            let fine = event.modifierFlags.contains(.option) || event.modifierFlags.contains(.shift)
+            let rawDelta: CGFloat = {
+                if case .edge(let spec) = session.hit {
+                    return spec.edge.isHorizontalArrangement ? event.scrollingDeltaY : event.scrollingDeltaX
+                }
+                return abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY)
+                    ? event.scrollingDeltaX : event.scrollingDeltaY
+            }()
+            let direction: CGFloat = event.isDirectionInvertedFromDevice ? -1 : 1
+            let divisor: CGFloat = event.hasPreciseScrollingDeltas ? (fine ? 12 : 30) : 1
+            scrollRemainder += (rawDelta * direction) / divisor
             let steps = Int(scrollRemainder)
             guard steps != 0 else { return true }
             scrollRemainder -= CGFloat(steps)
-            session.moveReference(steps: steps)
+            session.moveReference(steps: steps, fine: fine)
         default:
             guard event.window === external else {
                 if session.pointer != nil {

@@ -7,16 +7,20 @@ final class LayoutMemoryTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         var memory = LayoutMemory(pair: "A", defaults: defaults)
-        XCTAssertEqual(LayoutMemory.slots, [.left, .bottom, .right])
+        XCTAssertEqual(LayoutMemory.slots, [.left, .bottom, .right, .top])
         for edge in RelativeEdge.allCases {
             try memory.save(AlignmentSpec(edge: edge, referenceAnchor: 0.5, targetAnchor: 0.4))
         }
         let replacement = AlignmentSpec(edge: .top, referenceAnchor: 0.7, targetAnchor: 0.3)
         try memory.save(replacement)
-        let loaded = LayoutMemory(pair: "A", defaults: defaults).layouts
-        XCTAssertEqual(loaded.count, 3)
+        let loadedMemory = LayoutMemory(pair: "A", defaults: defaults)
+        let loaded = loadedMemory.layouts
+        XCTAssertEqual(loaded.count, 4)
         XCTAssertEqual(loaded[.bottom], replacement)
-        XCTAssertNil(loaded[.top])
+        XCTAssertNotNil(loaded[.top])
+        XCTAssertEqual(loadedMemory.lastAppliedEdge, .bottom)
+        try memory.remove(.top)
+        XCTAssertNil(LayoutMemory(pair: "A", defaults: defaults).layouts[.top])
         XCTAssertTrue(LayoutMemory(pair: "B", defaults: defaults).layouts.isEmpty)
         for externalMain in [true, false] {
             let a = DisplayInfo(id: 12, name: "Mac", isBuiltIn: true, isMain: !externalMain,

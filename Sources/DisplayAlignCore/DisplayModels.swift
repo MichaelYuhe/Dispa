@@ -22,11 +22,15 @@ public enum RelativeEdge: String, CaseIterable, Codable, Sendable, Identifiable 
     }
 
     public var macPositionLabel: String {
+        referencePositionLabel(referenceName: "Mac")
+    }
+
+    public func referencePositionLabel(referenceName: String) -> String {
         switch self {
-        case .left: return "Mac on the left"
-        case .right: return "Mac on the right"
-        case .top: return "Mac above the display"
-        case .bottom: return "Mac below the display"
+        case .left: return "\(referenceName) on the left"
+        case .right: return "\(referenceName) on the right"
+        case .top: return "\(referenceName) above the display"
+        case .bottom: return "\(referenceName) below the display"
         }
     }
 
