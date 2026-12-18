@@ -60,10 +60,13 @@ public struct EdgeCalibration: Equatable, Sendable {
         return true
     }
 
-    public mutating func moveReference(steps: Int) {
+    public mutating func moveReference(steps: Int, fine: Bool = false) {
         pressedAt = nil
-        let tick = Int((referenceAnchor * 20).rounded())
-        referenceAnchor = CGFloat(min(19, max(1, tick + min(20, max(-20, steps))))) / 20
+        let resolution: CGFloat = fine ? 100 : 20
+        let maxTick = Int(resolution) - 1
+        let tick = Int((referenceAnchor * resolution).rounded())
+        let clampedSteps = min(Int(resolution), max(-Int(resolution), steps))
+        referenceAnchor = CGFloat(min(maxTick, max(1, tick + clampedSteps))) / resolution
     }
 
     public mutating func centerReference() {
@@ -74,8 +77,8 @@ public struct EdgeCalibration: Equatable, Sendable {
     /// Fractions are invariant to logical resolution changes. Refuse a layout
     /// if the system's minimum shared edge would silently move the chosen line.
     public static func canApply(_ spec: AlignmentSpec, reference: DisplayInfo, target: DisplayInfo) -> Bool {
-        guard reference.isBuiltIn, !target.isBuiltIn, reference.id != target.id,
-              !reference.isSimulated, !target.isSimulated, reference.isMain != target.isMain,
+        guard reference.id != target.id,
+              !reference.isSimulated, !target.isSimulated, !(reference.isMain && target.isMain),
               (0...1).contains(spec.referenceAnchor), (0...1).contains(spec.targetAnchor),
               [reference, target].allSatisfy({ $0.bounds.width > 0 && $0.bounds.height > 0 }) else { return false }
         let pair = VisualAlignment(reference: reference, target: target, spec: spec)
